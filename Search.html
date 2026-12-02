@@ -5,6 +5,78 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SuperNova Search</title>
     <link rel="stylesheet" href="style.css">
+    <style>
+        /* Navigation Bar for Search Categories */
+        .search-tabs {
+            display: flex;
+            gap: 20px;
+            padding: 10px 24px 0;
+            border-bottom: 1px solid #334155;
+            background: rgba(15, 23, 42, 0.6);
+        }
+        .tab-btn {
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: #94a3b8;
+            font-size: 15px;
+            font-weight: 600;
+            padding: 8px 4px 10px;
+            cursor: pointer;
+            transition: color 0.2s, border-color 0.2s;
+        }
+        .tab-btn:hover {
+            color: #e2e8f0;
+        }
+        .tab-btn.active {
+            color: #38bdf8;
+            border-bottom-color: #38bdf8;
+        }
+
+        /* Responsive Grid for Images & Videos */
+        .media-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .media-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .media-card img, .media-card video {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            background: #0f172a;
+        }
+        .media-info {
+            padding: 10px;
+            font-size: 13px;
+        }
+        .media-info a {
+            color: #f8fafc;
+            text-decoration: none;
+            font-weight: 600;
+            display: block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .media-info a:hover {
+            color: #38bdf8;
+        }
+        .media-source {
+            color: #94a3b8;
+            font-size: 11px;
+            margin-top: 4px;
+            display: block;
+        }
+    </style>
 </head>
 <body>
     <div class="browser-container">
@@ -30,8 +102,15 @@
                 </div>
             </div>
 
+            <!-- Category Navigation Bar -->
+            <nav class="search-tabs" aria-label="Search categories">
+                <button class="tab-btn active" data-type="web">🌐 Web</button>
+                <button class="tab-btn" data-type="images">🖼️ Images</button>
+                <button class="tab-btn" data-type="videos">🎬 Videos</button>
+            </nav>
+
             <div class="results-body">
-                <p class="search-summary">Showing results for: <span id="query-highlight"></span></p>
+                <p class="search-summary">Showing <strong id="type-label">Web</strong> results for: <span id="query-highlight"></span></p>
                 <div id="results-list"></div>
             </div>
         </div>
@@ -41,34 +120,51 @@
     <script>
         const params = new URLSearchParams(window.location.search);
         const query = params.get('q') || '';
+        let currentType = params.get('type') || 'web';
 
         const resultsSearchInput = document.getElementById('results-search-input');
         const resultsGoBtn = document.getElementById('results-go-btn');
         const queryHighlight = document.getElementById('query-highlight');
+        const typeLabel = document.getElementById('type-label');
         const resultsList = document.getElementById('results-list');
+        const tabButtons = document.querySelectorAll('.tab-btn');
 
         resultsSearchInput.value = query;
         queryHighlight.textContent = query;
         document.title = `${query} - SuperNova Search`;
 
-        function newSearch() {
-            const q = resultsSearchInput.value.trim();
-            if (q) window.location.href = `Search.html?q=${encodeURIComponent(q)}`;
+        // Sync active tab UI with URL parameter
+        function updateTabUI() {
+            tabButtons.forEach(btn => {
+                const isMatch = btn.dataset.type === currentType;
+                btn.classList.toggle('active', isMatch);
+                if (isMatch) typeLabel.textContent = btn.textContent.replace(/^[^\w]+/, '');
+            });
         }
 
-        resultsGoBtn.addEventListener('click', newSearch);
-        resultsSearchInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') newSearch(); });
+        function navigateSearch(q, type) {
+            if (!q) return;
+            window.location.href = `Search.html?q=${encodeURIComponent(q)}&type=${encodeURIComponent(type)}`;
+        }
 
-        async function runSearch(q) {
-            if (!q) {
-                resultsList.innerHTML = '<p style="color: #cbd5e1;">Enter a search term above.</p>';
-                return;
-            }
+        // Event Listeners for Search & Tabs
+        resultsGoBtn.addEventListener('click', () => navigateSearch(resultsSearchInput.value.trim(), currentType));
+        resultsSearchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') navigateSearch(resultsSearchInput.value.trim(), currentType);
+        });
 
-            resultsList.innerHTML = '<p style="color: #a0c4ff;">Scanning the galaxy for results...</p>';
+        tabButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentType = btn.dataset.type;
+                navigateSearch(resultsSearchInput.value.trim() || query, currentType);
+            });
+        });
+
+        // 1. WEB SEARCH (Custom Indexed Sites + Wikipedia)
+        async function searchWeb(q) {
             const qLower = q.toLowerCase();
-            const customSites = getCustomSites();
-            const settings = getSettings();
+            const customSites = typeof getCustomSites === 'function' ? getCustomSites() : [];
+            const settings = typeof getSettings === 'function' ? getSettings() : { useWiki: true };
 
             const localMatches = customSites.filter(site =>
                 site.title.toLowerCase().includes(qLower) ||
@@ -88,32 +184,105 @@
             });
 
             if (settings.useWiki) {
-                try {
-                    const endpoint = `https://wikipedia.org{encodeURIComponent(q)}&format=json&origin=*`;
-                    const response = await fetch(endpoint);
-                    const data = await response.json();
+                const endpoint = `https://wikipedia.org{encodeURIComponent(q)}&format=json&origin=*`;
+                const response = await fetch(endpoint);
+                const data = await response.json();
 
-                    data.query.search.forEach(item => {
-                        const pageUrl = `https://wikipedia.org{encodeURIComponent(item.title.replace(/ /g, '_'))}`;
-                        html += `
-                            <div class="result-item">
-                                <h3><a href="${pageUrl}" target="_blank">${item.title} - Wikipedia</a></h3>
-                                <span class="result-url">${pageUrl}</span>
-                                <p class="result-snippet">${item.snippet}...</p>
-                            </div>
-                        `;
-                    });
-                } catch (err) {
-                    if (!html) {
-                        html = '<p style="color: #f87171;">Could not reach external search network.</p>';
-                    }
-                }
+                (data.query?.search || []).forEach(item => {
+                    const pageUrl = `https://wikipedia.org{encodeURIComponent(item.title.replace(/ /g, '_'))}`;
+                    html += `
+                        <div class="result-item">
+                            <h3><a href="${pageUrl}" target="_blank">${item.title} - Wikipedia</a></h3>
+                            <span class="result-url">${pageUrl}</span>
+                            <p class="result-snippet">${item.snippet}...</p>
+                        </div>
+                    `;
+                });
             }
 
-            resultsList.innerHTML = html || '<p style="color: #cbd5e1;">No results found in this sector.</p>';
+            return html;
         }
 
-        runSearch(query);
-    </script>
+        // 2. IMAGE SEARCH (Wikimedia Commons API - Free & No API Key Needed)
+        async function searchImages(q) {
+            const endpoint = `https://wikimedia.org{encodeURIComponent(q)}&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=url&iiurlwidth=400&format=json&origin=*`;
+            const response = await fetch(endpoint);
+            const data = await response.json();
+            const pages = data.query?.pages ? Object.values(data.query.pages) : [];
+
+            if (!pages.length) return '';
+
+            let cards = pages.map(page => {
+                const info = page.imageinfo?.[0];
+                if (!info) return '';
+                const cleanTitle = page.title.replace(/^File:/, '');
+                return `
+                    <div class="media-card">
+                        <a href="${info.descriptionurl}" target="_blank">
+                            <img src="${info.thumburl || info.url}" alt="${cleanTitle}" loading="lazy">
+                        </a>
+                        <div class="media-info">
+                            <a href="${info.descriptionurl}" target="_blank" title="${cleanTitle}">${cleanTitle}</a>
+                            <span class="media-source">Wikimedia Commons</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            return `<div class="media-grid">${cards}</div>`;
+        }
+
+        // 3. VIDEO SEARCH (Internet Archive API - Free & Direct Playable MP4s)
+        async function searchVideos(q) {
+            const endpoint = `https://archive.org{encodeURIComponent(q)}+AND+mediatype:movies&fl[]=identifier,title,creator&rows=16&page=1&output=json`;
+            const response = await fetch(endpoint);
+            const data = await response.json();
+            const docs = data.response?.docs || [];
+
+            if (!docs.length) return '';
+
+            let cards = docs.map(doc => {
+                const pageUrl = `https://archive.org{doc.identifier}`;
+                const thumbUrl = `https://archive.org{doc.identifier}`;
+                return `
+${doc.title}
+${doc.creator || 'Internet Archive Video'}
+
+
+`;
+}).join('');
+return <div class="media-grid">${cards}</div>;
+}
+
+// Main Router
+async function runSearch(q, type) {
+updateTabUI();
+
+if (!q) {
+resultsList.innerHTML = 'Enter a search term above.';
+return;
+}
+
+resultsList.innerHTML = <p style="color: #a0c4ff;">Scanning the galaxy for ${type}...</p>;
+
+try {
+let html = '';
+if (type === 'images') {
+html = await searchImages(q);
+} else if (type === 'videos') {
+html = await searchVideos(q);
+} else {
+html = await searchWeb(q);
+}
+
+
+resultsList.innerHTML = html || <p style="color: #cbd5e1;">No ${type} results found in this sector.</p>;
+} catch (err) {
+resultsList.innerHTML = 'Could not reach external search network.';
+}
+}
+
+runSearch(query, currentType);
+</script>
 </body>
 </html>
