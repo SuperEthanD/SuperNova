@@ -27,11 +27,13 @@
 
                     <div class="form-group">
                         <label for="setting-theme-select">Galaxy Theme</label>
-                        <select id="setting-theme-select">
-                            <option value="deep-space">Deep Space Blue (Default)</option>
-                            <option value="nebula-purple">Nebula Purple</option>
-                            <option value="midnight-void">Midnight Void</option>
-                        </select>
+                      <select id="setting-theme-select">
+     <option value="deep-space">Deep Space Blue (Default)</option>
+     <option value="nebula-purple">Nebula Purple</option>
+     <option value="midnight-void">Midnight Void</option>
+     <option value="frutiger-aero">Frutiger Aero</option>
+     <option value="frutiger-metro">Frutiger Metro</option>
+               </select>
                     </div>
 
                     <div class="setting-row">
@@ -55,11 +57,10 @@
                     <div class="form-actions" style="margin-top: 0;">
                         <button type="button" id="reset-index-btn" class="danger-btn">Reset Custom Search Index</button>
                     </div>
-                    <div id="reset-feedback" class="feedback-msg"></div>
+                     <div id="reset-feedback" class="feedback-msg"></div>
                 </div>
             </div>
         </div>
-    </div>
 
     <script src="app.js"></script>
     <script>
@@ -71,7 +72,6 @@
         const resetBtn = document.getElementById('reset-index-btn');
         const resetFeedback = document.getElementById('reset-feedback');
 
-        // Load current settings into inputs
         const currentSettings = getSettings();
         taglineInput.value = currentSettings.tagline;
         themeSelect.value = currentSettings.theme;
