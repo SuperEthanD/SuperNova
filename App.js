@@ -50,8 +50,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (homeView) {
         const themeBackgrounds = {
-            'deep-space': "#030e21 url('Supernova_Browser-Background.png') no-repeat center center / cover",
-            'nebula-purple': "#0d041a url('Supernova_Nebula-Purple.png') no-repeat center center / cover",
+            'deep-space': "#030e21 url('Supernova_Browser-Background.jpg') no-repeat center center / cover",
+            'nebula-purple': "#0d041a url('Supernova_Nebula-Purple.jpg') no-repeat center center / cover",
             'midnight-void': 'radial-gradient(circle at center, #18181b 0%, #050507 100%)',
             'frutiger-aero': "#0077cc url('SN_Frutiger-Aero_Background.jpg') no-repeat center center / cover",
             'frutiger-metro': "#000000 url('SN_Frutiger-Metro_Background2.jpg') no-repeat center center / cover"
