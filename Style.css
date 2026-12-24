@@ -84,7 +84,7 @@ body, html {
     flex-grow: 1;
     display: flex;
     flex-direction: column;
-    background: radial-gradient(circle at center, #0c2b5e 0%, #030e21 100%);
+    background: #030e21 url('Supernova_Browser-Background.jpg') no-repeat center center / cover;
     justify-content: center;
     align-items: center;
     position: relative;
